@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Whack-a-Mole Pro | Ultimate Gaming Experience</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Orbitron', sans-serif;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .glass-light {
+            background: rgba(0, 0, 0, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .neon-text {
+            text-shadow: 0 0 10px currentColor, 0 0 20px currentColor, 0 0 30px currentColor;
+        }
+
+        .neon-border {
+            box-shadow: 0 0 10px currentColor, 0 0 20px currentColor, inset 0 0 10px currentColor;
+        }
+
+        @keyframes moleUp {
+            0% { transform: translateY(100%); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes moleDown {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(100%) scale(0.8); opacity: 0; }
+        }
+
+        @keyframes hit {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            25% { transform: scale(1.3) rotate(-10deg); }
+            50% { transform: scale(0.9) rotate(10deg); }
+            75% { transform: scale(1.1) rotate(-5deg); }
+        }
+
+        @keyframes hammerSwing {
+            0% { transform: rotate(-20deg) scale(1); }
+            50% { transform: rotate(20deg) scale(1.1); }
+            100% { transform: rotate(-20deg) scale(1); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(-100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes confettiFall {
+            0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+        .mole-up { animation: moleUp 0.3s ease-out forwards; }
+        .mole-down { animation: moleDown 0.3s ease-in forwards; }
+        .hit-animation { animation: hit 0.4s ease-out; }
+        .hammer-swing { animation: hammerSwing 0.3s ease-out; }
+        .pulse-animation { animation: pulse 2s infinite; }
+        .float-animation { animation: float 3s ease-in-out infinite; }
+        .slide-in { animation: slideIn 0.5s ease-out; }
+
+        .hole {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .hole::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.95) 100%);
+            border-radius: 50%;
+            box-shadow: inset 0 10px 20px rgba(0,0,0,0.8);
+        }
+
+        .mole {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%) translateY(100%);
+            font-size: 4rem;
+            cursor: pointer;
+            z-index: 10;
+            filter: drop-shadow(0 5px 10px rgba(0,0,0,0.5));
+            transition: filter 0.2s;
+        }
+
+        .mole:hover {
+            filter: drop-shadow(0 8px 15px rgba(255,215,0,0.6));
+        }
+
+        .hammer-cursor {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            font-size: 3rem;
+            transform: rotate(-20deg);
+            opacity: 0.8;
+            transition: opacity 0.2s;
+        }
+
+        .confetti-piece {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            z-index: 10000;
+            animation: confettiFall 3s linear forwards;
+            pointer-events: none;
+        }
+
+        .combo-text {
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-weight: bold;
+            font-size: 1.5rem;
+            z-index: 100;
+            animation: float 1s ease-out forwards;
+        }
+
+        /* Dark theme (default) */
+        .dark-theme {
+            background: linear-gradient(135deg, #0a0a1a 0%, #1a0a2e 50%, #16213e 100%);
+            color: #fff;
+        }
+
+        /* Light theme */
+        .light-theme {
+            background: linear-gradient(135deg, #f0f4ff 0%, #e8efff 50%, #dfe7ff 100%);
+            color: #1a1a2e;
+        }
+
+        .score-popup {
+            animation: float 1s ease-out;
+            pointer-events: none;
+        }
+
+        @media (max-width: 768px) {
+            .mole { font-size: 3rem; }
+            .hammer-cursor { font-size: 2rem; }
+        }
+
+        .gradient-text {
+            background: linear-gradient(45deg, #ff00ff, #00ffff, #ffff00);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-size: 200% 200%;
+            animation: gradientShift 3s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .btn-hover {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+
+        .btn-hover::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn-hover:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+    </style>
+</head>
+<body class="dark-theme min-h-screen transition-all duration-500">
+    <!-- Custom Hammer Cursor -->
+    <div id="hammerCursor" class="hammer-cursor hidden">🔨</div>
+
+    <!-- Confetti Container -->
+    <div id="confettiContainer"></div>
+
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+        <!-- Header -->
+        <header class="text-center mb-8 slide-in">
+            <h1 class="text-5xl md:text-7xl font-black gradient-text neon-text mb-4">
+                WHACK-A-MOLE PRO
+            </h1>
+            <p class="text-lg md:text-xl opacity-80">🎮 Master the Ultimate Mole Challenge! 🎮</p>
+        </header>
+
+        <!-- Control Panel -->
+        <div class="glass rounded-3xl p-6 mb-8 shadow-2xl">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                <!-- Score -->
+                <div class="text-center glass rounded-xl p-4">
+                    <div class="text-sm opacity-70 mb-1">SCORE</div>
+                    <div id="score" class="text-3xl font-bold text-yellow-400">0</div>
+                </div>
+                
+                <!-- High Score -->
+                <div class="text-center glass rounded-xl p-4">
+                    <div class="text-sm opacity-70 mb-1">HIGH SCORE</div>
+                    <div id="highScore" class="text-3xl font-bold text-purple-400">0</div>
+                </div>
+                
+                <!-- Timer -->
+                <div class="text-center glass rounded-xl p-4">
+                    <div class="text-sm opacity-70 mb-1">TIME</div>
+                    <div id="timer" class="text-3xl font-bold text-cyan-400">60</div>
+                </div>
+                
+                <!-- Combo -->
+                <div class="text-center glass rounded-xl p-4">
+                    <div class="text-sm opacity-70 mb-1">COMBO</div>
+                    <div id="combo" class="text-3xl font-bold text-pink-400">0x</div>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="mb-6">
+                <div class="flex justify-between text-sm mb-2">
+                    <span>Level Progress</span>
+                    <span id="level">Level 1</span>
+                </div>
+                <div class="w-full h-3 bg-black/30 rounded-full overflow-hidden">
+                    <div id="levelProgress" class="h-full bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Control Buttons -->
+            <div class="flex flex-wrap justify-center gap-3">
+                <button id="startBtn" class="btn-hover px-8 py-3 bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl font-bold text-white shadow-lg hover:shadow-xl hover:scale-105 transition-all">
+                    ▶ START GAME
+                </button>
+                <button id="pauseBtn" class="btn-hover px-8 py-3 bg-gradient-to-r from-yellow-500 to-orange-600 rounded-xl font-bold text-white shadow-lg hover:shadow-xl hover:scale-105 transition-all hidden">
+                    ⏸ PAUSE
+                </button>
+                <button id="restartBtn" class="btn-hover px-8 py-3 bg-gradient-to-r from-red-500 to-pink-600 rounded-xl font-bold text-white shadow-lg hover:shadow-xl hover:scale-105 transition-all hidden">
+                    🔄 RESTART
+                </button>
+                <button id="themeBtn" class="btn-hover px-6 py-3 glass rounded-xl font-bold shadow-lg hover:shadow-xl hover:scale-105 transition-all">
+                    🌙 THEME
+                </button>
+                <button id="soundBtn" class="btn-hover px-6 py-3 glass rounded-xl font-bold shadow-lg hover:shadow-xl hover:scale-105 transition-all">
+                    🔊 SOUND
+                </button>
+            </div>
+        </div>
+
+        <!-- Game Board -->
+        <div id="gameBoard" class="glass rounded-3xl p-8 shadow-2xl mb-8">
+            <div class="grid grid-cols-3 gap-4 md:gap-6 max-w-2xl mx-auto">
+                <!-- 9 Mole Holes -->
+                <div class="hole-container">
+                    <div class="hole" data-hole="0">
+                        <div class="mole">🦫</div>
+                    </div>
+                </div>
+                <div class="hole-container">
+                    <div class="hole" data-hole="1">
+                        <div class="mole">🦫</div>
+                    </div>
+                </div>
+                <div class="hole-container">
+                    <div class="hole" data-hole="2">
+                        <div class="mole">🦫</div>
+                    </div>
+                </div>
+                <div class="hole-container">
+                    <div class="hole" data-hole="3">
+                        <div class="mole">🦫</div>
+                    </div>
+                </div>
+                <div class="hole-container">
+                    <div class="hole" data-hole="4">
+                        <div class="mole">🦫</div>
+                    </div>
+                </div>
+                <div class="hole-container">
+                    <div class="hole" data-hole="5">
+                        <div class="mole">🦫</div>
+                    </div>
+                </div>
+                <div class="hole-container">
+                    <div class="hole" data-hole="6">
+                        <div class="mole">🦫</div>
+                    </div>
+                </div>
+                <div class="hole-container">
+                    <div class="hole" data-hole="7">
+                        <div class="mole">🦫</div>
+                    </div>
+                </div>
+                <div class="hole-container">
+                    <div class="hole" data-hole="8">
+                        <div class="mole">🦫</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Game Instructions -->
+            <div id="instructions" class="text-center mt-8 opacity-70">
+                <p class="text-lg">👆 Click START to begin the challenge!</p>
+                <p class="mt-2">Hit as many moles as you can before time runs out!</p>
+            </div>
+        </div>
+
+        <!-- Game Over Modal -->
+        <div id="gameOverModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+            <div class="glass rounded-3xl p-8 max-w-md w-full text-center slide-in shadow-2xl">
+                <h2 class="text-4xl md:text-5xl font-black gradient-text mb-6">GAME OVER!</h2>
+                
+                <div class="space-y-4 mb-8">
+                    <div class="glass rounded-xl p-4">
+                        <div class="text-sm opacity-70">Final Score</div>
+                        <div id="finalScore" class="text-5xl font-bold text-yellow-400">0</div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="glass rounded-xl p-4">
+                            <div class="text-xs opacity-70">High Score</div>
+                            <div id="modalHighScore" class="text-2xl font-bold text-purple-400">0</div>
+                        </div>
+                        <div class="glass rounded-xl p-4">
+                            <div class="text-xs opacity-70">Max Combo</div>
+                            <div id="maxCombo" class="text-2xl font-bold text-pink-400">0x</div>
+                        </div>
+                    </div>
+
+                    <div class="glass rounded-xl p-4">
+                        <div class="text-xs opacity-70">Accuracy</div>
+                        <div id="accuracy" class="text-2xl font-bold text-cyan-400">0%</div>
+                    </div>
+                </div>
+
+                <button id="playAgainBtn" class="btn-hover w-full px-8 py-4 bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl font-bold text-white text-xl shadow-lg hover:shadow-xl hover:scale-105 transition-all">
+                    🎮 PLAY AGAIN
+                </button>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="text-center opacity-70 text-sm">
+            <p>Made with ❤️ for gamers | Sound Effects: Web Audio API</p>
+        </footer>
+    </div>
+
+    <script>
+        // ============================================
+        // GAME STATE & CONFIGURATION
+        // ============================================
+        const GameConfig = {
+            GAME_DURATION: 60,
+            BASE_MOLE_TIME: 1200,
+            MIN_MOLE_TIME: 400,
+            DIFFICULTY_INCREASE: 100,
+            COMBO_TIMEOUT: 2000,
+            POINTS_BASE: 10,
+            POINTS_COMBO: 5
+        };
+
+        const GameState = {
+            score: 0,
+            highScore: parseInt(localStorage.getItem('whackMoleHighScore')) || 0,
+            timer: GameConfig.GAME_DURATION,
+            combo: 0,
+            maxCombo: 0,
+            level: 1,
+            isPlaying: false,
+            isPaused: false,
+            soundEnabled: localStorage.getItem('soundEnabled') !== 'false',
+            darkTheme: localStorage.getItem('darkTheme') !== 'false',
+            activeMoles: new Set(),
+            hits: 0,
+            misses: 0,
+            moleSpeed: GameConfig.BASE_MOLE_TIME,
+            comboTimer: null,
+            gameTimer: null,
+            moleInterval: null
+        };
+
+        // ============================================
+        // DOM ELEMENTS
+        // ============================================
+        const elements = {
+            score: document.getElementById('score'),
+            highScore: document.getElementById('highScore'),
+            timer: document.getElementById('timer'),
+            combo: document.getElementById('combo'),
+            level: document.getElementById('level'),
+            levelProgress: document.getElementById('levelProgress'),
+            startBtn: document.getElementById('startBtn'),
+            pauseBtn: document.getElementById('pauseBtn'),
+            restartBtn: document.getElementById('restartBtn'),
+            themeBtn: document.getElementById('themeBtn'),
+            soundBtn: document.getElementById('soundBtn'),
+            gameOverModal: document.getElementById('gameOverModal'),
+            finalScore: document.getElementById('finalScore'),
+            modalHighScore: document.getElementById('modalHighScore'),
+            maxCombo: document.getElementById('maxCombo'),
+            accuracy: document.getElementById('accuracy'),
+            playAgainBtn: document.getElementById('playAgainBtn'),
+            hammerCursor: document.getElementById('hammerCursor'),
+            holes: document.querySelectorAll('.hole'),
+            moles: document.querySelectorAll('.mole'),
+            instructions: document.getElementById('instructions')
+        };
+
+        // ============================================
+        // AUDIO SYSTEM
+        // ============================================
+        class AudioManager {
+            constructor() {
+                this.context = null;
+            }
+
+            init() {
+                if (!this.context) {
+                    this.context = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+
+            play(frequency, duration, type = 'sine') {
+                if (!GameState.soundEnabled) return;
+                this.init();
+
+                const oscillator = this.context.createOscillator();
+                const gainNode = this.context.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(this.context.destination);
+
+                oscillator.frequency.value = frequency;
+                oscillator.type = type;
+                gainNode.gain.value = 0.1;
+
+                oscillator.start();
+                gainNode.gain.exponentialRampToValueAtTime(0.01, this.context.currentTime + duration);
+                oscillator.stop(this.context.currentTime + duration);
+            }
+
+            playHit() {
+                this.play(800, 0.1, 'square');
+                setTimeout(() => this.play(1000, 0.05, 'sine'), 50);
+            }
+
+            playMiss() {
+                this.play(200, 0.2, 'sawtooth');
+            }
+
+            playCombo(level) {
+                const freq = 400 + (level * 100);
+                this.play(freq, 0.15, 'triangle');
+            }
+
+            playGameOver() {
+                this.play(400, 0.2);
+                setTimeout(() => this.play(300, 0.2), 150);
+                setTimeout(() => this.play(200, 0.3), 300);
+            }
+
+            playLevelUp() {
+                this.play(600, 0.1);
+                setTimeout(() => this.play(800, 0.1), 100);
+                setTimeout(() => this.play(1000, 0.15), 200);
+            }
+        }
+
+        const audio = new AudioManager();
+
+        // ============================================
+        // CONFETTI SYSTEM
+        // ============================================
+        function createConfetti() {
+            const colors = ['#ff0080', '#00ffff', '#ffff00', '#ff00ff', '#00ff00', '#ff6600'];
+            const container = document.getElementById('confettiContainer');
+            
+            for (let i = 0; i < 100; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti-piece';
+                    confetti.style.left = Math.random() * window.innerWidth + 'px';
+                    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.animationDelay = Math.random() * 0.5 + 's';
+                    confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                    container.appendChild(confetti);
+
+                    setTimeout(() => confetti.remove(), 3500);
+                }, i * 30);
+            }
+        }
+
+        // ============================================
+        // SCORE POPUP
+        // ============================================
+        function showScorePopup(x, y, points, isCombo) {
+            const popup = document.createElement('div');
+            popup.className = 'score-popup fixed z-50 font-bold text-2xl';
+            popup.style.left = x + 'px';
+            popup.style.top = y + 'px';
+            popup.style.color = isCombo ? '#ff00ff' : '#ffff00';
+            popup.textContent = `+${points}`;
+            document.body.appendChild(popup);
+
+            setTimeout(() => popup.remove(), 1000);
+        }
+
+        // ============================================
+        // GAME MECHANICS
+        // ============================================
+        function updateScore(points) {
+            GameState.score += points;
+            elements.score.textContent = GameState.score;
+            elements.score.classList.add('pulse-animation');
+            setTimeout(() => elements.score.classList.remove('pulse-animation'), 500);
+
+            if (GameState.score > GameState.highScore) {
+                GameState.highScore = GameState.score;
+                elements.highScore.textContent = GameState.highScore;
+                localStorage.setItem('whackMoleHighScore', GameState.highScore);
+            }
+
+            updateLevel();
+        }
+
+        function updateCombo() {
+            GameState.combo++;
+            if (GameState.combo > GameState.maxCombo) {
+                GameState.maxCombo = GameState.combo;
+            }
+            elements.combo.textContent = GameState.combo + 'x';
+            elements.combo.classList.add('pulse-animation');
+            setTimeout(() => elements.combo.classList.remove('pulse-animation'), 500);
+
+            clearTimeout(GameState.comboTimer);
+            GameState.comboTimer = setTimeout(() => {
+                GameState.combo = 0;
+                elements.combo.textContent = '0x';
+            }, GameConfig.COMBO_TIMEOUT);
+
+            if (GameState.combo % 5 === 0) {
+                audio.playCombo(GameState.combo / 5);
+            }
+        }
+
+        function updateLevel() {
+            const newLevel = Math.floor(GameState.score / 100) + 1;
+            if (newLevel > GameState.level) {
+                GameState.level = newLevel;
+                elements.level.textContent = `Level ${GameState.level}`;
+                audio.playLevelUp();
+                
+                GameState.moleSpeed = Math.max(
+                    GameConfig.MIN_MOLE_TIME,
+                    GameConfig.BASE_MOLE_TIME - (GameState.level * GameConfig.DIFFICULTY_INCREASE)
+                );
+                
+                if (GameState.moleInterval) {
+                    clearInterval(GameState.moleInterval);
+                    GameState.moleInterval = setInterval(spawnRandomMole, GameState.moleSpeed);
+                }
+            }
+
+            const progress = (GameState.score % 100);
+            elements.levelProgress.style.width = progress + '%';
+        }
+
+        function spawnRandomMole() {
+            if (!GameState.isPlaying || GameState.isPaused) return;
+
+            const availableHoles = Array.from(elements.holes).filter((_, index) => 
+                !GameState.activeMoles.has(index)
+            );
+
+            if (availableHoles.length === 0) return;
+
+            const randomHole = availableHoles[Math.floor(Math.random() * availableHoles.length)];
+            const holeIndex = parseInt(randomHole.dataset.hole);
+            const mole = randomHole.querySelector('.mole');
+
+            GameState.activeMoles.add(holeIndex);
+            mole.classList.remove('mole-down');
+            mole.classList.add('mole-up');
+
+            const hideTime = Math.random() * 1000 + 800;
+            setTimeout(() => {
+                if (GameState.activeMoles.has(holeIndex)) {
+                    hideMole(holeIndex);
+                }
+            }, hideTime);
+        }
+
+        function hideMole(holeIndex) {
+            const hole = document.querySelector(`[data-hole="${holeIndex}"]`);
+            const mole = hole.querySelector('.mole');
+            
+            mole.classList.remove('mole-up');
+            mole.classList.add('mole-down');
+            
+            setTimeout(() => {
+                GameState.activeMoles.delete(holeIndex);
+                mole.classList.remove('mole-down');
+            }, 300);
+        }
+
+        function whackMole(holeIndex, event) {
+            if (!GameState.isPlaying || GameState.isPaused || !GameState.activeMoles.has(holeIndex)) {
+                GameState.misses++;
+                audio.playMiss();
+                return;
+            }
+
+            GameState.hits++;
+            const hole = document.querySelector(`[data-hole="${holeIndex}"]`);
+            const mole = hole.querySelector('.mole');
+
+            mole.classList.add('hit-animation');
+            setTimeout(() => mole.classList.remove('hit-animation'), 400);
+
+            const basePoints = GameConfig.POINTS_BASE;
+            const comboBonus = GameState.combo * GameConfig.POINTS_COMBO;
+            const totalPoints = basePoints + comboBonus;
+
+            updateScore(totalPoints);
+            updateCombo();
+            audio.playHit();
+
+            const rect = event.target.getBoundingClientRect();
+            showScorePopup(rect.left + rect.width / 2, rect.top, totalPoints, GameState.combo > 0);
+
+            hideMole(holeIndex);
+        }
+
+        function startTimer() {
+            GameState.gameTimer = setInterval(() => {
+                if (GameState.isPaused) return;
+                
+                GameState.timer--;
+                elements.timer.textContent = GameState.timer;
+
+                if (GameState.timer <= 10) {
+                    elements.timer.classList.add('text-red-500', 'pulse-animation');
+                }
+
+                if (GameState.timer <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function startGame() {
+            GameState.isPlaying = true;
+            GameState.isPaused = false;
+            GameState.score = 0;
+            GameState.combo = 0;
+            GameState.maxCombo = 0;
+            GameState.timer = GameConfig.GAME_DURATION;
+            GameState.level = 1;
+            GameState.hits = 0;
+            GameState.misses = 0;
+            GameState.activeMoles.clear();
+            GameState.moleSpeed = GameConfig.BASE_MOLE_TIME;
+
+            elements.score.textContent = '0';
+            elements.combo.textContent = '0x';
+            elements.timer.textContent = GameConfig.GAME_DURATION;
+            elements.level.textContent = 'Level 1';
+            elements.levelProgress.style.width = '0%';
+            elements.timer.classList.remove('text-red-500', 'pulse-animation');
+
+            elements.startBtn.classList.add('hidden');
+            elements.pauseBtn.classList.remove('hidden');
+            elements.restartBtn.classList.remove('hidden');
+            elements.instructions.classList.add('hidden');
+            elements.hammerCursor.classList.remove('hidden');
+
+            startTimer();
+            GameState.moleInterval = setInterval(spawnRandomMole, GameState.moleSpeed);
+        }
+
+        function pauseGame() {
+            GameState.isPaused = !GameState.isPaused;
+            elements.pauseBtn.innerHTML = GameState.isPaused ? '▶ RESUME' : '⏸ PAUSE';
+            
+            if (GameState.isPaused) {
+                elements.pauseBtn.classList.remove('from-yellow-500', 'to-orange-600');
+                elements.pauseBtn.classList.add('from-green-500', 'to-emerald-600');
+            } else {
+                elements.pauseBtn.classList.remove('from-green-500', 'to-emerald-600');
+                elements.pauseBtn.classList.add('from-yellow-500', 'to-orange-600');
+            }
+        }
+
+        function restartGame() {
+            clearInterval(GameState.gameTimer);
+            clearInterval(GameState.moleInterval);
+            clearTimeout(GameState.comboTimer);
+            
+            GameState.activeMoles.forEach(index => hideMole(index));
+            GameState.activeMoles.clear();
+            
+            startGame();
+        }
+
+        function endGame() {
+            GameState.isPlaying = false;
+            clearInterval(GameState.gameTimer);
+            clearInterval(GameState.moleInterval);
+            clearTimeout(GameState.comboTimer);
+
+            GameState.activeMoles.forEach(index => hideMole(index));
+            audio.playGameOver();
+
+            elements.startBtn.classList.remove('hidden');
+            elements.pauseBtn.classList.add('hidden');
+            elements.restartBtn.classList.add('hidden');
+            elements.hammerCursor.classList.add('hidden');
+            elements.instructions.classList.remove('hidden');
+
+            const accuracy = GameState.hits + GameState.misses > 0 
+                ? Math.round((GameState.hits / (GameState.hits + GameState.misses)) * 100) 
+                : 0;
+
+            elements.finalScore.textContent = GameState.score;
+            elements.modalHighScore.textContent = GameState.highScore;
+            elements.maxCombo.textContent = GameState.maxCombo + 'x';
+            elements.accuracy.textContent = accuracy + '%';
+
+            if (GameState.score >= GameState.highScore && GameState.score > 0) {
+                createConfetti();
+            }
+
+            elements.gameOverModal.classList.remove('hidden');
+            elements.gameOverModal.classList.add('flex');
+        }
+
+        // ============================================
+        // THEME & SETTINGS
+        // ============================================
+        function toggleTheme() {
+            GameState.darkTheme = !GameState.darkTheme;
+            localStorage.setItem('darkTheme', GameState.darkTheme);
+            
+            document.body.classList.toggle('dark-theme');
+            document.body.classList.toggle('light-theme');
+            
+            elements.themeBtn.innerHTML = GameState.darkTheme ? '🌙 THEME' : '☀️ THEME';
+            
+            document.querySelectorAll('.glass').forEach(el => {
+                el.classList.toggle('glass-light');
+            });
+        }
+
+        function toggleSound() {
+            GameState.soundEnabled = !GameState.soundEnabled;
+            localStorage.setItem('soundEnabled', GameState.soundEnabled);
+            elements.soundBtn.innerHTML = GameState.soundEnabled ? '🔊 SOUND' : '🔇 SOUND';
+            
+            if (GameState.soundEnabled) {
+                audio.play(600, 0.1);
+            }
+        }
+
+        // ============================================
+        // CUSTOM CURSOR
+        // ============================================
+        document.addEventListener('mousemove', (e) => {
+            elements.hammerCursor.style.left = e.clientX + 10 + 'px';
+            elements.hammerCursor.style.top = e.clientY + 10 + 'px';
+        });
+
+        document.addEventListener('mousedown', () => {
+            elements.hammerCursor.classList.add('hammer-swing');
+        });
+
+        document.addEventListener('mouseup', () => {
+            setTimeout(() => {
+                elements.hammerCursor.classList.remove('hammer-swing');
+            }, 300);
+        });
+
+        // ============================================
+        // EVENT LISTENERS
+        // ============================================
+        elements.startBtn.addEventListener('click', startGame);
+        elements.pauseBtn.addEventListener('click', pauseGame);
+        elements.restartBtn.addEventListener('click', restartGame);
+        elements.themeBtn.addEventListener('click', toggleTheme);
+        elements.soundBtn.addEventListener('click', toggleSound);
+        elements.playAgainBtn.addEventListener('click', () => {
+            elements.gameOverModal.classList.add('hidden');
+            elements.gameOverModal.classList.remove('flex');
+            startGame();
+        });
+
+        elements.holes.forEach((hole, index) => {
+            hole.addEventListener('click', (e) => whackMole(index, e));
+            
+            // Mobile touch support
+            hole.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                whackMole(index, e);
+            });
+        });
+
+        // Prevent context menu on right click
+        document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        function init() {
+            elements.highScore.textContent = GameState.highScore;
+            elements.soundBtn.innerHTML = GameState.soundEnabled ? '🔊 SOUND' : '🔇 SOUND';
+            elements.themeBtn.innerHTML = GameState.darkTheme ? '🌙 THEME' : '☀️ THEME';
+            
+            if (!GameState.darkTheme) {
+                document.body.classList.remove('dark-theme');
+                document.body.classList.add('light-theme');
+                document.querySelectorAll('.glass').forEach(el => {
+                    el.classList.add('glass-light');
+                });
+            }
+
+            // Add hammer cursor to game board on desktop
+            if (window.innerWidth > 768) {
+                document.getElementById('gameBoard').style.cursor = 'none';
+            }
+        }
+
+        init();
+
+        // ============================================
+        // KEYBOARD SHORTCUTS
+        // ============================================
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (!GameState.isPlaying) {
+                    startGame();
+                } else {
+                    pauseGame();
+                }
+            }
+            if (e.code === 'KeyR' && !GameState.isPlaying) {
+                restartGame();
+            }
+        });
+
+        // ============================================
+        // RESPONSIVE ADJUSTMENTS
+        // ============================================
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 768) {
+                document.getElementById('gameBoard').style.cursor = 'none';
+                elements.hammerCursor.classList.remove('hidden');
+            } else {
+                document.getElementById('gameBoard').style.cursor = 'pointer';
+                elements.hammerCursor.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
