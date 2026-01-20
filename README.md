@@ -1,4 +1,4 @@
-# Whack-a-Mole Pro
+# Whack-a-Mole
 
 A dynamic browser-based game built with vanilla JavaScript, HTML5, and Tailwind CSS. Features progressive difficulty, combo multipliers, and persistent high scores.
 
